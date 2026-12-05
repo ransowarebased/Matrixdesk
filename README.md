@@ -28,7 +28,7 @@ The native extension is compiled with `/W4 /WX`. The builder checks the input id
 
 ## Appearance
 
-The home connection panel has a dark green Matrix background. Its **Wallpaper...** button opens a PNG/JPEG/BMP file chooser. The window menu also offers **Escolher wallpaper...** and **Restaurar fundo Matrix**. The selected image path is stored locally in `%LOCALAPPDATA%\Matrixdesk\appearance.ini`.
+The home connection panel has a dark green Matrix background. Its **Wallpaper...** button opens a PNG/JPEG/BMP file chooser. The window menu also offers **Choose wallpaper...** and **Restore Matrix background**. The selected image path is stored locally in `%LOCALAPPDATA%\Matrixdesk\appearance.ini`.
 
 Wallpaper drawing is restricted to the identified home-panel paint call. The extension does not change the Windows desktop wallpaper or the remote screen bitmap. It changes local window captions to Matrixdesk and uses green colors in the home panel. The inspected News group and license banners use their existing hidden layout paths. Home-screen onboarding and tutorial cards are disabled through their existing per-card visibility path.
 

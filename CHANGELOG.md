@@ -2,28 +2,29 @@
 
 ## 1.0.0 — 2026-12-05
 
-Primeira versão pública do Matrixdesk, uma modificação independente e não oficial do AnyDesk 9.8.5 para Windows x86.
+The first public release of Matrixdesk, an independent and unofficial modification of AnyDesk 9.8.5 for Windows x86.
 
-### O que esta versão faz
+### Features
 
-- Aplica tema escuro e visual verde inspirado em Matrix.
-- Adiciona fundo Matrix e seleção de wallpaper PNG, JPEG ou BMP no painel inicial.
-- Inclui um novo ícone Matrixdesk, gerado a partir do símbolo de conexão e incorporado em sete resoluções.
-- Remove os banners de licença e o grupo Notícias da interface local.
-- Remove os cartões de dicas e introdução do painel inicial, usando o caminho nativo que não os adiciona ao layout.
-- Ajusta o tratamento local do limite de sessão e da contagem regressiva.
-- Inclui ferramentas de build reproduzível, validação de patches e guia de contribuição.
+- Dark theme with a green Matrix-inspired appearance.
+- Matrix background and a PNG, JPEG or BMP wallpaper chooser for the home panel.
+- A new Matrixdesk icon, generated from the connection symbol and embedded at seven resolutions.
+- Hidden license banners and News group in the local interface.
+- Removed home-screen onboarding and tutorial cards through the existing disabled-card layout path.
+- Adjusted local session-limit and countdown handling.
+- Reproducible build tools, patch validation and contribution guidelines.
+- English text throughout the Matrixdesk customization, documentation and release notes.
 
-### Como usar
+### Getting started
 
-Baixe `Matrixdesk-v1.0.0-windows-x86.zip`, extraia e execute `Matrixdesk.exe`. Mantenha `MatrixUi.dll` na mesma pasta. O botão **Wallpaper...** escolhe uma imagem; o menu da janela permite restaurar o fundo Matrix.
+Download `Matrixdesk-v1.0.0-windows-x86.zip`, extract it and run `Matrixdesk.exe`. Keep `MatrixUi.dll` in the same folder. Use **Wallpaper...** to choose an image, or the window menu to restore the Matrix background.
 
-Os arquivos também são oferecidos separadamente. `SHA256SUMS.txt` contém os hashes dos downloads. O projeto Matrixdesk está na versão 1.0.0; a base AnyDesk e sua opção `--version` continuam identificadas como 9.8.5.
+The executable and UI library are also available separately. `SHA256SUMS.txt` contains download checksums. The Matrixdesk project version is 1.0.0; its AnyDesk base and the upstream `--version` command still report 9.8.5.
 
-### Validação e limites
+### Validation and limitations
 
-O build verifica o executável de entrada, os bytes de cada patch, o ciclo BCJ/LZMA, os imports da extensão e os recursos de ícone e versão. A inicialização por linha de comando é testada, e o painel e o botão de wallpaper foram observados na interface nativa.
+The builder checks the input executable, every patch's expected bytes, the BCJ/LZMA round trip, extension imports, and icon and version resources. Command-line startup is tested, and the home panel and wallpaper button have been observed through native window inspection.
 
-A seleção manual de arquivo e a duração de uma sessão remota acima de cinco minutos ainda exigem confirmação de ponta a ponta. O executável modificado não mantém a assinatura original do fornecedor.
+Manual wallpaper selection and a remote session lasting more than five minutes still need end-to-end confirmation. The modified executable does not retain the vendor's original signature.
 
-O Matrixdesk não é afiliado nem endossado pela AnyDesk. Os componentes proprietários continuam pertencendo aos seus respectivos titulares.
+Matrixdesk is not affiliated with or endorsed by AnyDesk. Proprietary components remain the property of their respective owners.

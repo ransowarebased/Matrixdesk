@@ -140,16 +140,16 @@ void chooseWallpaper(HWND window) {
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = GetAncestor(window, GA_ROOT);
-    dialog.lpstrFilter = L"Imagens (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0Todos os arquivos\0*.*\0";
+    dialog.lpstrFilter = L"Images (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All files\0*.*\0";
     dialog.lpstrFile = filename.data();
     dialog.nMaxFile = static_cast<DWORD>(filename.size());
-    dialog.lpstrTitle = L"Matrixdesk - Escolher wallpaper";
+    dialog.lpstrTitle = L"Matrixdesk - Choose wallpaper";
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER | OFN_NOCHANGEDIR;
     if (GetOpenFileNameW(&dialog) == FALSE) {
         return;
     }
     if (!loadWallpaper(filename.data())) {
-        MessageBoxW(window, L"Nao foi possivel abrir essa imagem.", L"Matrixdesk", MB_OK | MB_ICONERROR);
+        MessageBoxW(window, L"Could not open this image.", L"Matrixdesk", MB_OK | MB_ICONERROR);
         return;
     }
     if (!settingsPath.empty()) {
@@ -236,8 +236,8 @@ void initializeWindow(HWND window, bool root) {
         }
         if (HMENU menu = GetSystemMenu(window, FALSE); menu != nullptr) {
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(menu, MF_STRING, wallpaperCommand, L"Escolher wallpaper...");
-            AppendMenuW(menu, MF_STRING, resetCommand, L"Restaurar fundo Matrix");
+            AppendMenuW(menu, MF_STRING, wallpaperCommand, L"Choose wallpaper...");
+            AppendMenuW(menu, MF_STRING, resetCommand, L"Restore Matrix background");
         }
     } else if (GetPropW(window, buttonProperty) == nullptr) {
         const auto button = originalCreateWindow(0, L"BUTTON", L"Wallpaper...",

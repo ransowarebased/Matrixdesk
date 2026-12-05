@@ -18,6 +18,7 @@ Build output stays under `builds/`. Keep `Matrixdesk.exe` and `MatrixUi.dll` tog
 ## Code quality
 
 - Keep changes small and explain the resulting behavior.
+- Write all product text, documentation, release notes, code comments and commit messages in English.
 - Compile the native extension with `/W4 /WX`; fix warnings instead of suppressing them.
 - Remove unused functions, imports, abandoned code and commented-out implementations.
 - Use comments to explain non-obvious invariants, calling conventions and rendering boundaries.
