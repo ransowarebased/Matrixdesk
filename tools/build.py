@@ -1,4 +1,5 @@
 import argparse
+import ctypes
 import hashlib
 import json
 import lzma
@@ -19,6 +20,7 @@ PATCHES = [
     (0x9F91D1, "8ac3", "b001", "free banner visibility getter"),
     (0x9F9B71, "8ac3", "b001", "session banner visibility getter"),
     (0x7A2489, "85db", "31db", "News header, cards and layout group"),
+    (0x796142, "84db", "32db", "disable home onboarding tutorial cards"),
     (0x970A14, "8b0083f8ff741d", "b8010000009090", "dark theme in classic interface"),
     (0xC08C0E, "8b0083f8ff0f848f000000", "b801000000909090909090", "dark theme in theme manager"),
 ]
@@ -138,7 +140,107 @@ def add_ui_extension(payload):
             "wallpaper_fill_return_rva": "0x799710"}
 
 
+def version_resource(version):
+    parts = [int(part) for part in version.split(".")]
+    require(len(parts) == 3 and all(0 <= part <= 65535 for part in parts), "Invalid project version")
+
+    def block(key, value=b"", value_type=1, value_length=0, children=()):
+        data = bytearray(struct.pack("<HHH", 0, value_length, value_type))
+        data += (key + "\0").encode("utf-16le")
+        data += bytes(align(len(data), 4) - len(data))
+        data += value
+        for child in children:
+            data += bytes(align(len(data), 4) - len(data))
+            data += child
+        struct.pack_into("<H", data, 0, len(data))
+        return bytes(data)
+
+    strings = {
+        "CompanyName": "Matrixdesk project",
+        "FileDescription": "Matrixdesk - independent AnyDesk modification",
+        "FileVersion": version,
+        "InternalName": "Matrixdesk",
+        "OriginalFilename": "Matrixdesk.exe",
+        "ProductName": "Matrixdesk",
+        "ProductVersion": version,
+        "Comments": "Unofficial modification of AnyDesk 9.8.5; not affiliated with AnyDesk.",
+    }
+    entries = [block(key, (value + "\0").encode("utf-16le"), value_length=len(value) + 1)
+               for key, value in strings.items()]
+    string_info = block("StringFileInfo", children=[block("040904B0", children=entries)])
+    var_info = block("VarFileInfo", children=[block("Translation", struct.pack("<HH", 0x409, 1200), 0, 4)])
+    fixed = struct.pack("<13I", 0xFEEF04BD, 0x10000,
+                        parts[0] << 16 | parts[1], parts[2] << 16,
+                        parts[0] << 16 | parts[1], parts[2] << 16,
+                        0x3F, 0, 0x40004, 1, 0, 0, 0)
+    return block("VS_VERSION_INFO", fixed, 0, len(fixed), [string_info, var_info])
+
+
+def update_branding(executable, icon_path, version):
+    ico = icon_path.read_bytes()
+    reserved, kind, count = struct.unpack_from("<HHH", ico)
+    require(reserved == 0 and kind == 1 and count > 0, "Invalid Windows icon")
+    group = bytearray(struct.pack("<HHH", 0, 1, count))
+    resources = []
+    for index in range(count):
+        width, height, colors, reserved, planes, bits, size, offset = struct.unpack_from("<BBBBHHII", ico, 6 + index * 16)
+        require(offset + size <= len(ico), "Truncated icon image")
+        identifier = index + 1
+        group += struct.pack("<BBBBHHIH", width, height, colors, reserved, planes, bits, size, identifier)
+        resources.append((3, identifier, ico[offset:offset + size]))
+    resources.extend([(14, 1000, bytes(group)), (14, 1001, bytes(group)),
+                      (16, 1, version_resource(version))])
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.BeginUpdateResourceW.argtypes = [ctypes.c_wchar_p, ctypes.c_int]
+    kernel.BeginUpdateResourceW.restype = ctypes.c_void_p
+    kernel.UpdateResourceW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                      ctypes.c_uint16, ctypes.c_void_p, ctypes.c_uint32]
+    kernel.UpdateResourceW.restype = ctypes.c_int
+    kernel.EndUpdateResourceW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    kernel.EndUpdateResourceW.restype = ctypes.c_int
+    handle = kernel.BeginUpdateResourceW(str(executable), False)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    discard = True
+    try:
+        for resource_type, identifier, data in resources:
+            buffer = ctypes.create_string_buffer(data)
+            if not kernel.UpdateResourceW(handle, resource_type, identifier, 1033, buffer, len(data)):
+                raise ctypes.WinError(ctypes.get_last_error())
+        discard = False
+    finally:
+        if not kernel.EndUpdateResourceW(handle, discard) and not discard:
+            raise ctypes.WinError(ctypes.get_last_error())
+    return {"icon_sha256": hashlib.sha256(ico).hexdigest(), "icon_variants": count,
+            "project_version": version}
+
+
+def read_resource(pe, resource_type, identifier, language=1033):
+    resource_rva, _ = pe.directory(2)
+    root = pe.offset(resource_rva)
+    directory = root
+    for level, wanted in enumerate((resource_type, identifier, language)):
+        named, numbered = struct.unpack_from("<HH", pe.data, directory + 12)
+        match = None
+        for index in range(named + numbered):
+            name, destination = struct.unpack_from("<II", pe.data, directory + 16 + index * 8)
+            if name == wanted:
+                match = destination
+                break
+        require(match is not None, f"Missing resource {resource_type}/{identifier}/{language}")
+        if level < 2:
+            require(match & 0x80000000, "Expected resource subdirectory")
+            directory = root + (match & 0x7FFFFFFF)
+        else:
+            require(not match & 0x80000000, "Expected resource data entry")
+            rva, size = struct.unpack_from("<II", pe.data, root + match)
+            offset = pe.offset(rva)
+            return bytes(pe.data[offset:offset + size])
+
+
 def build(input_path, output_directory):
+    project = Path(__file__).resolve().parents[1]
+    version = (project / "VERSION").read_text(encoding="utf-8").strip()
     original = input_path.read_bytes()
     require(hashlib.sha256(original).hexdigest() == SOURCE_SHA256,
             "Unsupported input. This builder requires the inspected AnyDesk 9.8.5 x86 executable.")
@@ -182,9 +284,13 @@ def build(input_path, output_directory):
     output_directory.mkdir(parents=True, exist_ok=True)
     executable = output_directory / "Matrixdesk.exe"
     executable.write_bytes(output)
+    branding = update_branding(executable, project / "assets" / "matrixdesk.ico", version)
+    output = executable.read_bytes()
+    require(output[0x3400:0x3400 + len(compressed)] == transform(compressed),
+            "Resource update changed the packed payload")
     manifest = {"input_sha256": SOURCE_SHA256, "output_sha256": hashlib.sha256(output).hexdigest(),
                 "payload_sha256": hashlib.sha256(payload).hexdigest(), "compressed_bytes": len(compressed),
-                "extension": extension, "patches": patch_records,
+                "extension": extension, "patches": patch_records, "branding": branding,
                 "validation": {"expected_input": True, "patch_preconditions": True,
                                "compression_roundtrip": True, "runtime": "pending"},
                 "signature": "Modified local executable; the original Authenticode directory is cleared."}
